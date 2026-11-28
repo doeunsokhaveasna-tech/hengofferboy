@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eHOME - Inventory & Stock Management System</title>
+    <link rel="icon" type="image/webp" href="logo ehome.webp">
+    <!-- Fonts: Inter for crisp numbers + Kantumruy Pro for clean Khmer text -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- SheetJS for Real Excel (.xlsx) Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --brand-blue: #1b3b96;       /* Exact Royal Blue from eHOME logo */
+            --brand-blue-dark: #132a6e;
+            --brand-blue-light: #eff6ff;
+            --brand-orange: #f58220;     /* Exact Gear/Accent Orange from eHOME logo */
+            --brand-orange-light: #fff7ed;
+            --success: #10b981;
+            --success-bg: #ecfdf5;
+            --warning: #f59e0b;
+            --warning-bg: #fffbeb;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --bg-page: #f4f7fb;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 16px -2px rgba(27, 59, 150, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', 'Kantumruy Pro', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 48px;
+        }
+
+        /* Top Branded Navigation Header */
+        .top-header {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-bottom: 3px solid var(--brand-blue);
+            box-shadow: var(--shadow-md);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-inner {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .brand-identity {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-ring {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: #ffffff;
+            padding: 2px;
+            border: 2.5px solid var(--brand-blue);
+            box-shadow: 0 4px 12px rgba(27, 59, 150, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            transition: transform 0.25s ease;
+        }
+
+        .logo-ring:hover {
+            transform: scale(1.04);
+        }
+
+        .logo-ring img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+
+        .brand-text h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--brand-blue);
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .brand-text h1 .e-orange {
+            color: var(--brand-orange);
+        }
+
+        .brand-text h1 .khmer-badge {
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: var(--brand-blue-light);
+            color: var(--brand-blue);
+            padding: 2px 10px;
+            border-radius: 999px;
+            border: 1px solid #bfdbfe;
+        }
+
+        .brand-text p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1240px;
+            margin: 26px auto 0;
+            padding: 0 24px;
+        }
+
+        /* KPI Summary Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+            margin-bottom: 26px;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 20px 22px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .kpi-info h3 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .kpi-info .kpi-value {
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .kpi-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        .kpi-blue .kpi-icon { background: var(--brand-blue-light); color: var(--brand-blue); }
+        .kpi-green .kpi-icon { background: var(--success-bg); color: var(--success); }
+        .kpi-orange .kpi-icon { background: var(--brand-orange-light); color: var(--brand-orange); }
+        .kpi-red .kpi-icon { background: var(--danger-bg); color: var(--danger); }
+
+        /* Section Panels */
+        .panel {
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .panel-header h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--brand-blue);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Form Grid */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 16px;
+            align-items: end;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            background: #ffffff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--brand-blue);
+            box-shadow: 0 0 0 3px rgba(27, 59, 150, 0.12);
+        }
+
+        /* Buttons */
+        .btn {
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            padding: 11px 18px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: var(--brand-blue);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(27, 59, 150, 0.25);
+        }
+        .btn-primary:hover {
+            background: var(--brand-blue-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-orange {
+            background: var(--brand-orange);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(245, 130, 32, 0.28);
+        }
+        .btn-orange:hover {
+            background: #e06d0b;
+            transform: translateY(-1px);
+        }
+
+        .btn-excel {
+            background: #15803d;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(21, 128, 61, 0.25);
+        }
+        .btn-excel:hover {
+            background: #166534;
+            transform: translateY(-1px);
+        }
+
+        .btn-ghost {
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .btn-ghost:hover {
+            background: #e2e8f0;
+        }
+
+        /* Table & Controls */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 260px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 14px 10px 38px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+        }
+
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.9rem;
+        }
+
+        .filter-select {
+            padding: 10px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.92rem;
+            background: #ffffff;
+            font-weight: 500;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            padding: 13px 16px;
+            border-bottom: 1.5px solid var(--border);
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.94rem;
+            vertical-align: middle;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: #f8fafc; }
+
+        /* Stock Stepper Controls */
+        .qty-control {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 3px;
+            border: 1px solid var(--border);
+        }
+
+        .qty-btn {
+            width: 28px;
+            height: 28px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.15s;
+        }
+
+        .qty-minus { background: #fee2e2; color: #b91c1c; }
+        .qty-minus:hover { background: #fecaca; }
+
+        .qty-plus { background: #dcfce7; color: #15803d; }
+        .qty-plus:hover { background: #bbf7d0; }
+
+        .qty-val {
+            min-width: 38px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        /* Status Badges */
+        .badge {
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            display: inline-block;
+        }
+        .badge-ok { background: var(--success-bg); color: #065f46; border: 1px solid #a7f3d0; }
+        .badge-low { background: var(--warning-bg); color: #92400e; border: 1px solid #fde68a; }
+        .badge-out { background: var(--danger-bg); color: #991b1b; border: 1px solid #fecaca; }
+
+        .action-btns {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-icon {
+            padding: 6px 10px;
+            border-radius: 7px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .btn-edit { background: var(--brand-blue-light); color: var(--brand-blue); }
+        .btn-edit:hover { background: #dbeafe; }
+
+        .btn-del { background: var(--danger-bg); color: var(--danger); }
+        .btn-del:hover { background: #fee2e2; }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--brand-blue);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+            border-left: 4px solid var(--brand-orange);
+            opacity: 0;
+            transform: translateY(15px);
+            pointer-events: none;
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (max-width: 640px) {
+            .header-inner { padding: 14px 16px; }
+            .container { padding: 0 14px; }
+            .brand-text h1 { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Branded Top Header -->
+    <header class="top-header">
+        <div class="header-inner">
+            <div class="brand-identity">
+                <div class="logo-ring" title="eHOME - អ៊ីហូម">
+                    <img id="headerLogo" src="logo ehome.webp" alt="eHOME - អ៊ីហូម Logo" onerror="handleLogoError()">
+                </div>
+                <div class="brand-text">
+                    <h1>
+                        <span><span class="e-orange">e</span>HOME - អ៊ីហូម</span>
+                        <span class="khmer-badge">Stock Management</span>
+                    </h1>
+                    <p>ប្រព័ន្ធគ្រប់គ្រងស្តុកទំនិញក្រុមហ៊ុន • Auto-Save & Excel Report</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <input type="file" id="logoPicker" accept="image/*" style="display:none" onchange="changeLogoFile(event)">
+                <button id="uploadLogoBtn" class="btn btn-ghost" style="display:none" onclick="document.getElementById('logoPicker').click()">🖼️ Select Logo</button>
+                <button class="btn btn-excel" onclick="exportToExcel()">📊 Save as Excel (.xlsx)</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- KPI Summary Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-info">
+                    <h3>Total Products (មុខទំនិញសរុប)</h3>
+                    <div class="kpi-value" id="totalItems">0</div>
+                </div>
+                <div class="kpi-icon">📦</div>
+            </div>
+
+            <div class="kpi-card kpi-green">
+                <div class="kpi-info">
+                    <h3>Total Stock Units (ស្តុកសរុប)</h3>
+                    <div class="kpi-value" id="totalStock">0</div>
+                </div>
+                <div class="kpi-icon">📊</div>
+            </div>
+
+            <div class="kpi-card kpi-orange">
+                <div class="kpi-info">
+                    <h3>Inventory Value (តម្លៃស្តុកសរុប)</h3>
+                    <div class="kpi-value" id="totalValue">$0.00</div>
+                </div>
+                <div class="kpi-icon">💰</div>
+            </div>
+
+            <div class="kpi-card kpi-red">
+                <div class="kpi-info">
+                    <h3>Low / Out of Stock (ជិតអស់ស្តុក)</h3>
+                    <div class="kpi-value" id="lowStockCount">0</div>
+                </div>
+                <div class="kpi-icon">⚠️</div>
+            </div>
+        </div>
+
+        <!-- Add / Edit Product Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <h2 id="formTitle">➕ Add New Product (បន្ថែមទំនិញថ្មីចូលស្តុក)</h2>
+                <button type="button" id="cancelEditBtn" class="btn btn-ghost" style="display:none; padding: 6px 12px; font-size: 0.85rem;" onclick="resetForm()">✖ Cancel Edit</button>
+            </div>
+            <form id="productForm" class="form-grid">
+                <input type="hidden" id="editIndex" value="-1">
+                <div class="form-group">
+                    <label>Product Code / SKU (លេខកូដ)</label>
+                    <input type="text" id="pSku" placeholder="e.g. EH-001">
+                </div>
+                <div class="form-group">
+                    <label>Product Name (ឈ្មោះទំនិញ) *</label>
+                    <input type="text" id="pName" placeholder="e.g. Smart Wi-Fi Switch" required>
+                </div>
+                <div class="form-group">
+                    <label>Category (ប្រភេទទំនិញ)</label>
+                    <input type="text" id="pCategory" placeholder="e.g. Smart Home">
+                </div>
+                <div class="form-group">
+                    <label>Unit Price ($) (តម្លៃឯកតា) *</label>
+                    <input type="text" id="pPrice" placeholder="0.00" oninput="cleanNumberInput(this, true)" required>
+                </div>
+                <div class="form-group">
+                    <label>Stock Qty (ចំនួនក្នុងស្តុក) *</label>
+                    <input type="text" id="pQty" placeholder="0" oninput="cleanNumberInput(this, false)" required>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary" id="submitBtn" style="width: 100%;">💾 Save Product</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Inventory List Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <h2>📋 Inventory List (បញ្ជីទំនិញក្នុងស្តុក)</h2>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Search by SKU, product name, or category..." onkeyup="renderTable()">
+                </div>
+                <select id="filterStatus" class="filter-select" onchange="renderTable()">
+                    <option value="all">All Status (បង្ហាញទាំងអស់)</option>
+                    <option value="ok">In Stock (មានក្នុងស្តុក)</option>
+                    <option value="low">Low Stock (≤ 5)</option>
+                    <option value="out">Out of Stock (0)</option>
+                </select>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>SKU</th>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Unit Price</th>
+                            <th>Stock Qty</th>
+                            <th>Total Value</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Saved!</div>
+
+    <script>
+        // Load saved logo from localStorage if user picked a custom path
+        const savedLogo = localStorage.getItem('ehome_custom_logo');
+        if (savedLogo) {
+            document.getElementById('headerLogo').src = savedLogo;
+        }
+
+        function handleLogoError() {
+            document.getElementById('uploadLogoBtn').style.display = 'inline-flex';
+        }
+
+        function changeLogoFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('headerLogo').src = e.target.result;
+                document.getElementById('uploadLogoBtn').style.display = 'none';
+                localStorage.setItem('ehome_custom_logo', e.target.result);
+                showToast('eHOME Logo updated!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Load saved inventory from browser localStorage
+        let inventory = JSON.parse(localStorage.getItem('ehome_stock_v2')) || [
+            { sku: 'EH-101', name: 'SR-JN105', category: 'ឆ្នាំងដាំបាយ', price: 32, qty: 25 },
+            { sku: 'EH-102', name: 'SR-JN185', category: 'Smart Security', price: 38, qty: 4 },
+            { sku: 'EH-103', name: 'DH-4XS1', category: 'ម៉ាស៊ីនផ្កាឈូក', price: 95, qty: 12 },
+            { sku: 'EH-104', name: 'DH-3XS1', category: 'ម៉ាស៊ីនផ្កាឈូក', price: 80 , qty: 0 }
+        ];
+
+        const form = document.getElementById('productForm');
+        const editIndexInput = document.getElementById('editIndex');
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2400);
+        }
+
+        // Clean number input (supports English 0-9 & Khmer ០-៩ digits seamlessly)
+        function cleanNumberInput(input, allowDecimal) {
+            const khmerDigits = {'០':'0','១':'1','២':'2','៣':'3','៤':'4','៥':'5','៦':'6','៧':'7','៨':'8','៩':'9'};
+            let val = input.value.replace(/[០-៩]/g, m => khmerDigits[m]);
+            if (allowDecimal) {
+                val = val.replace(/[^0-9.]/g, '');
+                const parts = val.split('.');
+                if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
+            } else {
+                val = val.replace(/[^0-9]/g, '');
+            }
+            input.value = val;
+        }
+
+        function saveData() {
+            localStorage.setItem('ehome_stock_v2', JSON.stringify(inventory));
+            renderTable();
+        }
+
+        function resetForm() {
+            form.reset();
+            editIndexInput.value = -1;
+            document.getElementById('formTitle').innerText = '➕ Add New Product (បន្ថែមទំនិញថ្មីចូលស្តុក)';
+            document.getElementById('submitBtn').innerText = '💾 Save Product';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+        }
+
+        // Add or Update Product
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const sku = document.getElementById('pSku').value.trim() || `EH-${String(inventory.length + 101)}`;
+            const name = document.getElementById('pName').value.trim();
+            const category = document.getElementById('pCategory').value.trim() || 'General';
+            const price = parseFloat(document.getElementById('pPrice').value);
+            const qty = parseInt(document.getElementById('pQty').value);
+            const editIndex = parseInt(editIndexInput.value);
+
+            if (isNaN(price) || isNaN(qty)) {
+                alert('Please enter valid numbers for Unit Price and Stock Quantity.');
+                return;
+            }
+
+            if (editIndex === -1) {
+                inventory.unshift({ sku, name, category, price, qty });
+                showToast(`Added "${name}" to eHOME stock`);
+            } else {
+                inventory[editIndex] = { sku, name, category, price, qty };
+                showToast(`Updated "${name}"`);
+            }
+
+            resetForm();
+            saveData();
+        });
+
+        // Quick +1 / -1 Stock Adjustment
+        function updateQty(index, change) {
+            if (inventory[index].qty + change >= 0) {
+                inventory[index].qty += change;
+                saveData();
+                showToast(`${inventory[index].name}: ${inventory[index].qty} in stock`);
+            }
+        }
+
+        // Edit Product
+        function editProduct(index) {
+            const item = inventory[index];
+            document.getElementById('pSku').value = item.sku || '';
+            document.getElementById('pName').value = item.name;
+            document.getElementById('pCategory').value = item.category;
+            document.getElementById('pPrice').value = item.price;
+            document.getElementById('pQty').value = item.qty;
+            editIndexInput.value = index;
+
+            document.getElementById('formTitle').innerText = `✏️ Editing: ${item.name}`;
+            document.getElementById('submitBtn').innerText = '✅ Update Product';
+            document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Delete Product
+        function deleteProduct(index) {
+            if (confirm(`Delete "${inventory[index].name}" from eHOME inventory?`)) {
+                const removed = inventory[index].name;
+                inventory.splice(index, 1);
+                saveData();
+                showToast(`Deleted "${removed}"`);
+            }
+        }
+
+        // Render Table & KPIs
+        function renderTable() {
+            const tbody = document.getElementById('inventoryBody');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filter = document.getElementById('filterStatus').value;
+            tbody.innerHTML = '';
+
+            let totalStock = 0;
+            let totalValue = 0;
+            let lowStockCount = 0;
+            let visibleCount = 0;
+
+            inventory.forEach((item, index) => {
+                totalStock += item.qty;
+                totalValue += item.price * item.qty;
+                if (item.qty <= 5) lowStockCount++;
+
+                const matchesSearch =
+                    (item.sku && item.sku.toLowerCase().includes(search)) ||
+                    item.name.toLowerCase().includes(search) ||
+                    item.category.toLowerCase().includes(search);
+
+                const matchesFilter =
+                    filter === 'all' ||
+                    (filter === 'ok' && item.qty > 5) ||
+                    (filter === 'low' && item.qty > 0 && item.qty <= 5) ||
+                    (filter === 'out' && item.qty === 0);
+
+                if (matchesSearch && matchesFilter) {
+                    visibleCount++;
+                    let badge = '<span class="badge badge-ok">In Stock</span>';
+                    if (item.qty === 0) badge = '<span class="badge badge-out">Out of Stock</span>';
+                    else if (item.qty <= 5) badge = '<span class="badge badge-low">Low Stock</span>';
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td style="color:#64748b; font-weight:600;">${visibleCount}</td>
+                            <td><span style="font-weight:600; color:var(--brand-blue);">${item.sku || '-'}</span></td>
+                            <td><strong>${item.name}</strong></td>
+                            <td>${item.category}</td>
+                            <td>$${item.price.toFixed(2)}</td>
+                            <td>
+                                <div class="qty-control">
+                                    <button class="qty-btn qty-minus" onclick="updateQty(${index}, -1)" title="Decrease">−</button>
+                                    <span class="qty-val">${item.qty}</span>
+                                    <button class="qty-btn qty-plus" onclick="updateQty(${index}, 1)" title="Increase">+</button>
+                                </div>
+                            </td>
+                            <td><strong>$${(item.price * item.qty).toFixed(2)}</strong></td>
+                            <td>${badge}</td>
+                            <td>
+                                <div class="action-btns">
+                                    <button class="btn-icon btn-edit" onclick="editProduct(${index})">Edit</button>
+                                    <button class="btn-icon btn-del" onclick="deleteProduct(${index})">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+
+            if (visibleCount === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:32px; color:#64748b;">No matching products found.</td></tr>`;
+            }
+
+            document.getElementById('totalItems').innerText = inventory.length;
+            document.getElementById('totalStock').innerText = totalStock.toLocaleString();
+            document.getElementById('totalValue').innerText = `$${totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('lowStockCount').innerText = lowStockCount;
+        }
+
+        // Export to Real Excel (.xlsx)
+        function exportToExcel() {
+            const rows = inventory.map((item, idx) => ({
+                "No.": idx + 1,
+                "SKU": item.sku || "-",
+                "Product Name": item.name,
+                "Category": item.category,
+                "Unit Price ($)": Number(item.price.toFixed(2)),
+                "Stock Quantity": item.qty,
+                "Total Value ($)": Number((item.price * item.qty).toFixed(2)),
+                "Status": item.qty === 0 ? "Out of Stock" : (item.qty <= 5 ? "Low Stock" : "In Stock")
+            }));
+
+            const grandQty = inventory.reduce((sum, i) => sum + i.qty, 0);
+            const grandVal = inventory.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+            rows.push({
+                "No.": "",
+                "SKU": "",
+                "Product Name": "eHOME GRAND TOTAL",
+                "Category": "",
+                "Unit Price ($)": "",
+                "Stock Quantity": grandQty,
+                "Total Value ($)": Number(grandVal.toFixed(2)),
+                "Status": ""
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(rows);
+            worksheet['!cols'] = [
+                { wch: 6 }, { wch: 12 }, { wch: 32 }, { wch: 18 },
+                { wch: 15 }, { wch: 16 }, { wch: 16 }, { wch: 15 }
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "eHOME Inventory");
+
+            const today = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(workbook, `eHOME_Inventory_${today}.xlsx`);
+            showToast('Excel report downloaded!');
+        }
+
+        renderTable();
+    </script>
+</body>
+</html>
